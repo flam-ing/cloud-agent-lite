@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>cloud-agent-lite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #fffdf8;
+    --ink: #1a1a1a;
+    --muted: #5c5850;
+    --hi: #fff3a8;
+    --hi2: #d8f3ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background-color: var(--paper);
+    background-image: radial-gradient(#d8d2c5 1px, transparent 1px);
+    background-size: 18px 18px;
+    color: var(--ink);
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+  }
+  .wrap {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 20px 18px 30px;
+  }
+  header {
+    border-bottom: 2px dashed var(--ink);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  h1 {
+    margin: 0;
+    font: 700 28px/1.15 "Patrick Hand", "Gaegu", cursive, sans-serif;
+    letter-spacing: 0.3px;
+    display: inline-block;
+    background: linear-gradient(transparent 62%, var(--hi) 62%);
+    padding: 0 4px;
+  }
+  .sub {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: "Patrick Hand", "Gaegu", -apple-system, sans-serif;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .badge {
+    font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 3px 9px;
+    border: 2px solid var(--ink);
+    border-radius: 10px 6px 12px 7px / 7px 12px 6px 10px;
+    color: var(--muted);
+    background: #ffffff;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .badge.on {
+    color: var(--ink);
+    background: var(--hi);
+  }
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 960px) {
+    .split { grid-template-columns: 1fr; }
+  }
+  .pane {
+    border: 2px solid var(--ink);
+    border-radius: 14px 9px 16px 10px / 10px 16px 9px 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    min-height: 560px;
+    background: #ffffff;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .pane-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 2px dashed #ccc5b6;
+  }
+  .pane-title {
+    font: 700 18px/1.2 "Patrick Hand", "Gaegu", sans-serif;
+    letter-spacing: 0.4px;
+  }
+  select#model-select {
+    border: 2px solid var(--ink);
+    border-radius: 8px 5px 9px 6px / 6px 9px 5px 8px;
+    background: var(--hi2);
+    color: var(--ink);
+    padding: 4px 8px;
+    font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+    box-shadow: 2px 2px 0 var(--ink);
+    cursor: pointer;
+    outline: none;
+    max-width: 270px;
+  }
+  .examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .btn {
+    background: #ffffff;
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 9px 5px 10px 6px / 6px 10px 5px 9px;
+    padding: 4px 10px;
+    font: 600 12px/1.4 -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
+    box-shadow: 2px 2px 0 var(--ink);
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+  }
+  .btn:hover { background: var(--hi); }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
+  .log {
+    flex: 1;
+    border: 2px solid var(--ink);
+    border-radius: 10px 7px 12px 8px / 8px 12px 7px 10px;
+    overflow-y: auto;
+    max-height: 440px;
+    padding: 12px;
+    margin-bottom: 12px;
+    background: var(--paper);
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 14px;
+    font-family: "Patrick Hand", "Gaegu", -apple-system, sans-serif;
+  }
+  .msg {
+    padding: 9px 10px;
+    margin-bottom: 8px;
+    border: 1.5px solid #c9c2b2;
+    border-radius: 9px 6px 10px 7px;
+    background: #ffffff;
+  }
+  .msg.user { background: var(--hi2); border-color: var(--ink); }
+  .msg:last-child { margin-bottom: 0; }
+  .role {
+    font: 700 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-transform: uppercase;
+    color: #444038;
+    margin-bottom: 4px;
+  }
+  .content { white-space: pre-wrap; word-break: break-word; }
+  details.traces {
+    margin-top: 7px;
+    border: 1.5px dashed var(--ink);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #fffef6;
+  }
+  details.traces summary { cursor: pointer; font-weight: 600; }
+  .trace-item { margin-top: 5px; border-top: 1px dashed #c9c2b2; padding-top: 5px; color: #3d3932; }
+  form.composer { display: flex; gap: 8px; }
+  input[type="text"] {
+    flex: 1;
+    border: 2px solid var(--ink);
+    border-radius: 10px 6px 9px 7px / 7px 9px 6px 10px;
+    padding: 9px 12px;
+    font: inherit;
+    color: var(--ink);
+    background: #ffffff;
+    box-shadow: 2px 2px 0 var(--ink);
+    outline: none;
+  }
+  input[type="text"]:focus { background: #fffef5; }
+  button.send {
+    border: 2px solid var(--ink);
+    background: var(--ink);
+    color: #ffffff;
+    border-radius: 9px 6px 10px 5px / 5px 10px 6px 9px;
+    padding: 0 16px;
+    font: 700 14px/1 "Patrick Hand", ui-monospace, monospace;
+    letter-spacing: 0.6px;
+    box-shadow: 2px 2px 0 #7a7467;
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  button.send:active { transform: translate(2px, 2px); box-shadow: none; }
+  button.send:disabled { opacity: 0.45; cursor: not-allowed; }
+  .browser-box {
+    flex: 1;
+    border: 2px solid var(--ink);
+    border-radius: 10px 8px 12px 7px / 7px 12px 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--paper);
+    overflow: hidden;
+    min-height: 490px;
+  }
+  iframe#browser-frame {
+    width: 100%;
+    height: 100%;
+    min-height: 490px;
+    border: 0;
+    display: none;
+    background: #ffffff;
+  }
+  .sid {
+    font: 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>✎ cloud-agent-lite</h1>
+      <p class="sub">Zero-OCI Sketchbook Agent · Cloudflare Pages + Browserbase Live Chrome + InstaBox VM</p>
+    </div>
+    <div class="badges" id="badges"><span class="badge">checking...</span></div>
+  </header>
+
+  <div class="split">
+    <section class="pane">
+      <div class="pane-head">
+        <span class="pane-title">Agent Chat</span>
+        <select id="model-select" title="Select LLM model">
+          <option value="auto">Auto (Groq → OpenRouter)</option>
+          <option value="groq/openai/gpt-oss-120b">Groq · openai/gpt-oss-120b</option>
+          <option value="groq/qwen/qwen3.8-27b">Groq · qwen/qwen3.8-27b</option>
+          <option value="openrouter/google/gemma-4-31b-it:free">OpenRouter · gemma-4-31b:free</option>
+          <option value="openrouter/nvidia/nemotron-3-ultra-550b-a55b:free">OpenRouter · nemotron-3-ultra:free</option>
+        </select>
+      </div>
+      <div class="examples">
+        <button class="btn" onclick="ask('새 라이브 브라우저 띄워줘')">브라우저 띄워줘</button>
+        <button class="btn" onclick="ask('지금 InstaBox VM 상태랑 오늘 한국 시간 알려줘')">InstaBox VM 상태</button>
+        <button class="btn" onclick="ask('오늘 서울 날씨 검색해줘')">웹 검색</button>
+        <button class="btn" onclick="ask('https://example.com 읽고 한 줄 요약해줘')">URL 읽기</button>
+      </div>
+      <div class="log" id="log">
+        <div class="empty">메시지를 입력하거나 오른쪽 [+ 브라우저 시작]을 눌러 라이브 크롬을 띄워보세요.</div>
+      </div>
+      <form class="composer" onsubmit="return submitChat(event)">
+        <input type="text" id="input" placeholder="무엇을 시켜볼까요..." autocomplete="off" />
+        <button class="send" id="send" type="submit">SEND</button>
+      </form>
+    </section>
+
+    <section class="pane">
+      <div class="pane-head">
+        <div>
+          <span class="pane-title">Live Cloud Chrome</span>
+          <span class="sid" id="sid-label">idle</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" id="btn-start-browser" onclick="startBrowser()">+ 브라우저 시작</button>
+          <button class="btn" id="btn-stop-browser" onclick="stopBrowser()" disabled>■ 세션 종료</button>
+          <a class="btn" id="btn-open-tab" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:none;">새 탭 ↗</a>
+        </div>
+      </div>
+      <div class="browser-box">
+        <div class="empty" id="browser-empty">라이브 브라우저가 아직 실행되지 않았습니다.</div>
+        <iframe id="browser-frame" allow="clipboard-read; clipboard-write"></iframe>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const messages = [];
+let activeSessionId = null;
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function setLiveBrowser(sessionId, url) {
+  const frame = document.getElementById("browser-frame");
+  const empty = document.getElementById("browser-empty");
+  const sidLabel = document.getElementById("sid-label");
+  const stopBtn = document.getElementById("btn-stop-browser");
+  const openTab = document.getElementById("btn-open-tab");
+
+  if (sessionId && url) {
+    activeSessionId = sessionId;
+    sidLabel.textContent = sessionId;
+    frame.src = url;
+    frame.style.display = "block";
+    empty.style.display = "none";
+    stopBtn.disabled = false;
+    openTab.href = url;
+    openTab.style.display = "inline-block";
+  } else {
+    activeSessionId = null;
+    sidLabel.textContent = "idle";
+    frame.src = "about:blank";
+    frame.style.display = "none";
+    empty.style.display = "block";
+    stopBtn.disabled = true;
+    openTab.style.display = "none";
+  }
+}
+
+async function startBrowser() {
+  const startBtn = document.getElementById("btn-start-browser");
+  startBtn.disabled = true;
+  document.getElementById("sid-label").textContent = "starting...";
+  try {
+    const res = await fetch("/api/browser", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "start" }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.debuggerFullscreenUrl) {
+      document.getElementById("sid-label").textContent = "error";
+      alert("Browser start failed: " + (d.error || res.status));
+    } else {
+      setLiveBrowser(d.sessionId, d.debuggerFullscreenUrl);
+    }
+  } catch (e) {
+    document.getElementById("sid-label").textContent = "error";
+  } finally {
+    startBtn.disabled = false;
+  }
+}
+
+async function stopBrowser() {
+  if (!activeSessionId) return;
+  const sid = activeSessionId;
+  document.getElementById("btn-stop-browser").disabled = true;
+  document.getElementById("sid-label").textContent = "stopping...";
+  try {
+    await fetch("/api/browser", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "stop", sessionId: sid }),
+    });
+  } finally {
+    setLiveBrowser(null, null);
+  }
+}
+
+function render() {
+  const log = document.getElementById("log");
+  if (!messages.length) {
+    log.innerHTML = '<div class="empty">메시지를 입력하거나 오른쪽 [+ 브라우저 시작]을 눌러 라이브 크롬을 띄워보세요.</div>';
+    return;
+  }
+  log.innerHTML = messages.map((m) => {
+    const meta = m.model ? ` · ${esc(m.model)}` : "";
+    let tcHtml = "";
+    if (m.tool_calls && m.tool_calls.length) {
+      const items = m.tool_calls.map((t) =>
+        `<div class="trace-item"><b>${esc(t.name)}</b>(${esc(JSON.stringify(t.args))})<br/>→ ${esc(t.preview)}</div>`
+      ).join("");
+      tcHtml = `<details class="traces"><summary>tools (${m.tool_calls.length})</summary>${items}</details>`;
+    }
+    return `<div class="msg ${m.role === 'user' ? 'user' : ''}"><div class="role">${esc(m.role)}${meta}</div><div class="content">${esc(m.content)}</div>${tcHtml}</div>`;
+  }).join("");
+  log.scrollTop = log.scrollHeight;
+}
+
+async function loadHealth() {
+  try {
+    const r = await fetch("/api/health");
+    const d = await r.json();
+    const t = d.configured_tools || {};
+    const labels = [
+      ["llm_groq", "Groq"],
+      ["llm_openrouter", "OpenRouter"],
+      ["browser_browserbase", "Browserbase"],
+      ["vm_instabox", "InstaBox"],
+      ["web_search_tavily", "Tavily"],
+      ["scrape_firecrawl", "Firecrawl"],
+    ];
+    document.getElementById("badges").innerHTML = labels.map(([k, label]) =>
+      `<span class="badge ${t[k] ? "on" : ""}">${label}: ${t[k] ? "on" : "off"}</span>`
+    ).join("");
+  } catch (e) {
+    document.getElementById("badges").innerHTML = '<span class="badge">health error</span>';
+  }
+}
+
+async function ask(text) {
+  const input = document.getElementById("input");
+  const btn = document.getElementById("send");
+  const model = document.getElementById("model-select").value;
+  if (!text.trim() || btn.disabled) return;
+  input.value = "";
+  messages.push({ role: "user", content: text });
+  render();
+
+  btn.disabled = true;
+  btn.textContent = "...";
+  try {
+    const payload = messages.map((m) => ({ role: m.role, content: m.content }));
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages: payload }),
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      messages.push({ role: "assistant", content: "Error: " + (d.error || res.status) });
+    } else {
+      messages.push({ role: "assistant", content: d.reply || "", model: d.model, tool_calls: d.tool_calls || [] });
+      if (d.live_browser && d.live_browser.url) {
+        setLiveBrowser(d.live_browser.sessionId, d.live_browser.url);
+      }
+    }
+  } catch (e) {
+    messages.push({ role: "assistant", content: "Network error: " + e.message });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "SEND";
+    render();
+    input.focus();
+  }
+}
+
+function submitChat(ev) {
+  ev.preventDefault();
+  ask(document.getElementById("input").value);
+  return false;
+}
+
+loadHealth();
+</script>
+</body>
+</html>
