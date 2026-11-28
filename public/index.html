@@ -14,6 +14,8 @@
     --muted: #5c5850;
     --hi: #fff3a8;
     --hi2: #d8f3ff;
+    --hi3: #dcfce7;
+    --focus: #0969da;
   }
   * { box-sizing: border-box; }
   body {
@@ -24,8 +26,23 @@
     color: var(--ink);
     font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
   }
+  :where(a:any-link, button, input, select):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
   .wrap {
-    max-width: 1380px;
+    max-width: 1420px;
     margin: 0 auto;
     padding: 20px 18px 30px;
   }
@@ -73,11 +90,11 @@
   }
   .split {
     display: grid;
-    grid-template-columns: 1fr 1.25fr;
+    grid-template-columns: 0.95fr 1.35fr;
     gap: 16px;
     align-items: stretch;
   }
-  @media (max-width: 960px) {
+  @media (max-width: 980px) {
     .split { grid-template-columns: 1fr; }
   }
   .pane {
@@ -86,7 +103,7 @@
     padding: 14px;
     display: flex;
     flex-direction: column;
-    min-height: 560px;
+    min-height: 580px;
     background: #ffffff;
     box-shadow: 4px 4px 0 var(--ink);
   }
@@ -110,11 +127,10 @@
     background: var(--hi2);
     color: var(--ink);
     padding: 4px 8px;
+    min-block-size: 30px;
     font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
     box-shadow: 2px 2px 0 var(--ink);
     cursor: pointer;
-    outline: none;
-    max-width: 270px;
   }
   .examples {
     display: flex;
@@ -122,26 +138,68 @@
     gap: 7px;
     margin-bottom: 10px;
   }
+  .desktop-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  [role="separator"] {
+    display: inline-block;
+    inline-size: 0;
+    block-size: 20px;
+    border-inline-start: 2px dashed #c9c2b2;
+    margin: 0 2px;
+  }
   .btn {
     background: #ffffff;
     color: var(--ink);
     border: 2px solid var(--ink);
     border-radius: 9px 5px 10px 6px / 6px 10px 5px 9px;
+    min-inline-size: 28px;
+    min-block-size: 30px;
     padding: 4px 10px;
     font: 600 12px/1.4 -apple-system, BlinkMacSystemFont, "Noto Sans KR", sans-serif;
     box-shadow: 2px 2px 0 var(--ink);
     cursor: pointer;
-    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
-  .btn:hover { background: var(--hi); }
-  .btn:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--ink); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .btn { transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease; }
+  }
+  @media (hover: hover) {
+    .btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--hi); }
+    .btn-android:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--hi3); }
+  }
+  .btn:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--ink);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+  .btn.active-mode {
+    background: var(--hi2);
+  }
+  .btn-android.active-mode {
+    background: var(--hi3);
+  }
+  @media (pointer: coarse) {
+    .btn { min-block-size: 38px; padding: 6px 12px; }
+  }
   .log {
     flex: 1;
     border: 2px solid var(--ink);
     border-radius: 10px 7px 12px 8px / 8px 12px 7px 10px;
     overflow-y: auto;
-    max-height: 440px;
+    max-height: 460px;
     padding: 12px;
     margin-bottom: 12px;
     background: var(--paper);
@@ -150,6 +208,8 @@
     color: var(--muted);
     font-size: 14px;
     font-family: "Patrick Hand", "Gaegu", -apple-system, sans-serif;
+    padding: 12px;
+    text-align: center;
   }
   .msg {
     padding: 9px 10px;
@@ -183,11 +243,11 @@
     border: 2px solid var(--ink);
     border-radius: 10px 6px 9px 7px / 7px 9px 6px 10px;
     padding: 9px 12px;
+    min-block-size: 38px;
     font: inherit;
     color: var(--ink);
     background: #ffffff;
     box-shadow: 2px 2px 0 var(--ink);
-    outline: none;
   }
   input[type="text"]:focus { background: #fffef5; }
   button.send {
@@ -196,11 +256,11 @@
     color: #ffffff;
     border-radius: 9px 6px 10px 5px / 5px 10px 6px 9px;
     padding: 0 16px;
+    min-block-size: 38px;
     font: 700 14px/1 "Patrick Hand", ui-monospace, monospace;
     letter-spacing: 0.6px;
     box-shadow: 2px 2px 0 #7a7467;
     cursor: pointer;
-    transition: transform 0.08s ease, box-shadow 0.08s ease;
   }
   button.send:active { transform: translate(2px, 2px); box-shadow: none; }
   button.send:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -213,18 +273,18 @@
     justify-content: center;
     background: var(--paper);
     overflow: hidden;
-    min-height: 490px;
+    min-height: 520px;
   }
   iframe#browser-frame {
     width: 100%;
     height: 100%;
-    min-height: 490px;
+    min-height: 520px;
     border: 0;
     display: none;
     background: #ffffff;
   }
   .sid {
-    font: 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+    font: 600 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
     color: var(--muted);
     margin-left: 6px;
   }
@@ -235,16 +295,17 @@
   <header>
     <div>
       <h1>✎ cloud-agent-lite</h1>
-      <p class="sub">Zero-OCI Sketchbook Agent · Cloudflare Pages + Browserbase Live Chrome + InstaBox VM</p>
+      <p class="sub">Zero-OCI Sketchbook Agent · Cloudflare Pages + InstaBox Desktop (Chrome &amp; Android 14 / Redroid)</p>
     </div>
     <div class="badges" id="badges"><span class="badge">checking...</span></div>
   </header>
 
-  <div class="split">
-    <section class="pane">
+  <main class="split">
+    <section class="pane" aria-label="에이전트 대화">
       <div class="pane-head">
         <span class="pane-title">Agent Chat</span>
-        <select id="model-select" title="Select LLM model">
+        <label for="model-select" class="visually-hidden">AI 모델 선택</label>
+        <select id="model-select">
           <option value="auto">Auto (Groq → OpenRouter)</option>
           <option value="groq/openai/gpt-oss-120b">Groq · openai/gpt-oss-120b</option>
           <option value="groq/qwen/qwen3.8-27b">Groq · qwen/qwen3.8-27b</option>
@@ -252,120 +313,172 @@
           <option value="openrouter/nvidia/nemotron-3-ultra-550b-a55b:free">OpenRouter · nemotron-3-ultra:free</option>
         </select>
       </div>
-      <div class="examples">
-        <button class="btn" onclick="ask('새 라이브 브라우저 띄워줘')">브라우저 띄워줘</button>
-        <button class="btn" onclick="ask('지금 InstaBox VM 상태랑 오늘 한국 시간 알려줘')">InstaBox VM 상태</button>
-        <button class="btn" onclick="ask('오늘 서울 날씨 검색해줘')">웹 검색</button>
-        <button class="btn" onclick="ask('https://example.com 읽고 한 줄 요약해줘')">URL 읽기</button>
+      <div class="examples" id="example-buttons">
+        <button type="button" class="btn" data-prompt="새 라이브 크롬 데스크톱 켜줘">크롬 데스크톱 켜줘</button>
+        <button type="button" class="btn btn-android" data-prompt="안드로이드(Redroid) 모드 켜주고 adb 상태 확인해줘">안드로이드(Redroid) 켜줘</button>
+        <button type="button" class="btn" data-prompt="오늘 서울 날씨 검색해줘">웹 검색</button>
+        <button type="button" class="btn" data-prompt="https://example.com 읽고 한 줄 요약해줘">URL 읽기</button>
       </div>
-      <div class="log" id="log">
-        <div class="empty">메시지를 입력하거나 오른쪽 [+ 브라우저 시작]을 눌러 라이브 크롬을 띄워보세요.</div>
+      <div class="log" id="log" role="log" aria-live="polite">
+        <div class="empty">메시지를 입력하거나 오른쪽에서 [+ 크롬 데스크톱] 또는 [+ 안드로이드 (Redroid)]를 눌러보세요.</div>
       </div>
-      <form class="composer" onsubmit="return submitChat(event)">
-        <input type="text" id="input" placeholder="무엇을 시켜볼까요..." autocomplete="off" />
+      <form class="composer" id="composer-form">
+        <label for="input" class="visually-hidden">에이전트에게 보낼 메시지</label>
+        <input type="text" id="input" placeholder="예: 크롬 열어서 네이버 띄워줘 / 안드로이드로 바꿔줘..." autocomplete="off" />
         <button class="send" id="send" type="submit">SEND</button>
       </form>
     </section>
 
-    <section class="pane">
+    <section class="pane" aria-label="실시간 클라우드 데스크톱">
       <div class="pane-head">
         <div>
-          <span class="pane-title">Live Cloud Chrome</span>
+          <span class="pane-title">Live Cloud Desktop</span>
           <span class="sid" id="sid-label">idle</span>
         </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn" id="btn-start-browser" onclick="startBrowser()">+ 브라우저 시작</button>
-          <button class="btn" id="btn-stop-browser" onclick="stopBrowser()" disabled>■ 세션 종료</button>
-          <a class="btn" id="btn-open-tab" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:none;">새 탭 ↗</a>
+        <div class="desktop-toolbar" id="desktop-toolbar" role="toolbar" focusgroup="toolbar wrap" aria-label="라이브 데스크톱 제어" aria-controls="browser-frame">
+          <button type="button" class="btn" id="btn-start-chrome">+ 크롬 데스크톱</button>
+          <button type="button" class="btn btn-android" id="btn-start-android">+ 안드로이드 (Redroid)</button>
+          <span role="separator" aria-orientation="vertical"></span>
+          <button type="button" class="btn" id="btn-stop-browser" aria-disabled="true">■ 종료</button>
+          <a class="btn" id="btn-open-tab" href="#" target="_blank" rel="noopener" style="display:none;">새 탭 ↗</a>
         </div>
       </div>
+      <p role="status" class="visually-hidden" id="desktop-status"></p>
       <div class="browser-box">
-        <div class="empty" id="browser-empty">라이브 브라우저가 아직 실행되지 않았습니다.</div>
-        <iframe id="browser-frame" allow="clipboard-read; clipboard-write"></iframe>
+        <div class="empty" id="browser-empty">아직 데스크톱 VM이 켜지지 않았습니다.<br />유휴 30분 / 최대 120분 유지 · 카드 없이 Chrome 또는 Android 14(Redroid)를 실행할 수 있습니다.</div>
+        <iframe id="browser-frame" title="실시간 클라우드 데스크톱 화면" allow="clipboard-read; clipboard-write"></iframe>
       </div>
     </section>
-  </div>
+  </main>
 </div>
 
 <script>
 const messages = [];
-let activeSessionId = null;
+let activeMachineId = null;
+let activeMode = null;
 
 function esc(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function setLiveBrowser(sessionId, url) {
+function announceDesktop(msg) {
+  document.getElementById("desktop-status").textContent = msg;
+}
+
+function setLiveBrowser(machineId, url, mode) {
   const frame = document.getElementById("browser-frame");
   const empty = document.getElementById("browser-empty");
   const sidLabel = document.getElementById("sid-label");
   const stopBtn = document.getElementById("btn-stop-browser");
   const openTab = document.getElementById("btn-open-tab");
+  const chromeBtn = document.getElementById("btn-start-chrome");
+  const androidBtn = document.getElementById("btn-start-android");
 
-  if (sessionId && url) {
-    activeSessionId = sessionId;
-    sidLabel.textContent = sessionId;
-    frame.src = url;
+  chromeBtn.classList.remove("active-mode");
+  androidBtn.classList.remove("active-mode");
+
+  if (machineId && url) {
+    activeMachineId = machineId;
+    activeMode = mode === "android" ? "android" : "chrome";
+    const modeTag = activeMode === "android" ? "ANDROID (Redroid)" : "CHROME";
+    sidLabel.textContent = `${modeTag} · ${machineId}`;
+    if (activeMode === "android") androidBtn.classList.add("active-mode");
+    else chromeBtn.classList.add("active-mode");
+
+    if (frame.src !== url) frame.src = url;
     frame.style.display = "block";
     empty.style.display = "none";
-    stopBtn.disabled = false;
+    stopBtn.setAttribute("aria-disabled", "false");
     openTab.href = url;
-    openTab.style.display = "inline-block";
+    openTab.style.display = "inline-flex";
+    announceDesktop(`${modeTag} 데스크톱이 연결되었습니다.`);
   } else {
-    activeSessionId = null;
+    activeMachineId = null;
+    activeMode = null;
     sidLabel.textContent = "idle";
     frame.src = "about:blank";
     frame.style.display = "none";
     empty.style.display = "block";
-    stopBtn.disabled = true;
+    stopBtn.setAttribute("aria-disabled", "true");
     openTab.style.display = "none";
   }
 }
 
-async function startBrowser() {
-  const startBtn = document.getElementById("btn-start-browser");
-  startBtn.disabled = true;
-  document.getElementById("sid-label").textContent = "starting...";
+function setLaunchBusy(busy, labelText) {
+  document.getElementById("btn-start-chrome").setAttribute("aria-disabled", busy ? "true" : "false");
+  document.getElementById("btn-start-android").setAttribute("aria-disabled", busy ? "true" : "false");
+  if (labelText) document.getElementById("sid-label").textContent = labelText;
+}
+
+async function startDesktop(mode) {
+  const btn = mode === "android" ? document.getElementById("btn-start-android") : document.getElementById("btn-start-chrome");
+  if (btn.getAttribute("aria-disabled") === "true") return;
+
+  const label = mode === "android" ? "booting android (20~30s)..." : "starting chrome desktop...";
+  setLaunchBusy(true, label);
+  announceDesktop(label);
   try {
     const res = await fetch("/api/browser", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "start" }),
+      body: JSON.stringify({ action: "start", mode }),
     });
     const d = await res.json();
-    if (!res.ok || !d.debuggerFullscreenUrl) {
+    if (!res.ok || !d.streamUrl) {
       document.getElementById("sid-label").textContent = "error";
-      alert("Browser start failed: " + (d.error || res.status));
+      announceDesktop("데스크톱 시작 실패");
+      alert("Desktop start failed: " + (d.error || res.status));
     } else {
-      setLiveBrowser(d.sessionId, d.debuggerFullscreenUrl);
+      setLiveBrowser(d.machineId, d.streamUrl, d.mode || mode);
     }
   } catch (e) {
     document.getElementById("sid-label").textContent = "error";
+    announceDesktop("데스크톱 시작 오류: " + e.message);
   } finally {
-    startBtn.disabled = false;
+    document.getElementById("btn-start-chrome").setAttribute("aria-disabled", "false");
+    document.getElementById("btn-start-android").setAttribute("aria-disabled", "false");
   }
 }
 
-async function stopBrowser() {
-  if (!activeSessionId) return;
-  const sid = activeSessionId;
-  document.getElementById("btn-stop-browser").disabled = true;
+async function stopDesktop() {
+  const stopBtn = document.getElementById("btn-stop-browser");
+  if (stopBtn.getAttribute("aria-disabled") === "true" || !activeMachineId) return;
+  const mid = activeMachineId;
+  stopBtn.setAttribute("aria-disabled", "true");
   document.getElementById("sid-label").textContent = "stopping...";
+  announceDesktop("데스크톱 VM 종료 중");
   try {
     await fetch("/api/browser", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "stop", sessionId: sid }),
+      body: JSON.stringify({ action: "stop", machineId: mid }),
     });
   } finally {
-    setLiveBrowser(null, null);
+    setLiveBrowser(null, null, null);
+    announceDesktop("데스크톱 VM이 종료되었습니다.");
   }
+}
+
+async function syncDesktopStatus() {
+  try {
+    const res = await fetch("/api/browser", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "status" }),
+    });
+    const d = await res.json();
+    if (res.ok && d.running && d.streamUrl) {
+      setLiveBrowser(d.machineId, d.streamUrl, d.mode);
+    } else if (res.ok && d.machineId && d.state) {
+      document.getElementById("sid-label").textContent = `${d.state} (${d.mode || "chrome"})`;
+    }
+  } catch {}
 }
 
 function render() {
   const log = document.getElementById("log");
   if (!messages.length) {
-    log.innerHTML = '<div class="empty">메시지를 입력하거나 오른쪽 [+ 브라우저 시작]을 눌러 라이브 크롬을 띄워보세요.</div>';
+    log.innerHTML = '<div class="empty">메시지를 입력하거나 오른쪽에서 [+ 크롬 데스크톱] 또는 [+ 안드로이드 (Redroid)]를 눌러보세요.</div>';
     return;
   }
   log.innerHTML = messages.map((m) => {
@@ -390,8 +503,7 @@ async function loadHealth() {
     const labels = [
       ["llm_groq", "Groq"],
       ["llm_openrouter", "OpenRouter"],
-      ["browser_browserbase", "Browserbase"],
-      ["vm_instabox", "InstaBox"],
+      ["desktop_instabox", "InstaBox Desktop"],
       ["web_search_tavily", "Tavily"],
       ["scrape_firecrawl", "Firecrawl"],
     ];
@@ -426,8 +538,10 @@ async function ask(text) {
       messages.push({ role: "assistant", content: "Error: " + (d.error || res.status) });
     } else {
       messages.push({ role: "assistant", content: d.reply || "", model: d.model, tool_calls: d.tool_calls || [] });
-      if (d.live_browser && d.live_browser.url) {
-        setLiveBrowser(d.live_browser.sessionId, d.live_browser.url);
+      if (d.live_browser?.closed) {
+        setLiveBrowser(null, null, null);
+      } else if (d.live_browser?.url) {
+        setLiveBrowser(d.live_browser.sessionId, d.live_browser.url, d.live_browser.mode);
       }
     }
   } catch (e) {
@@ -440,13 +554,48 @@ async function ask(text) {
   }
 }
 
-function submitChat(ev) {
-  ev.preventDefault();
+// Toolbar roving-tabindex fallback when native focusgroup is unsupported
+(function initToolbarFallback() {
+  const bar = document.getElementById("desktop-toolbar");
+  if (!bar || ("focusGroup" in HTMLElement.prototype)) return;
+  const getItems = () => Array.from(bar.querySelectorAll("button, a")).filter((el) => el.style.display !== "none");
+  const items = getItems();
+  items.forEach((b, i) => { b.tabIndex = i === 0 ? 0 : -1; });
+  bar.addEventListener("focusin", ({ target }) => {
+    const vis = getItems();
+    if (vis.includes(target)) vis.forEach((b) => { b.tabIndex = b === target ? 0 : -1; });
+  });
+  bar.addEventListener("keydown", (e) => {
+    const vis = getItems();
+    const idx = vis.indexOf(document.activeElement);
+    if (idx === -1) return;
+    let next = -1;
+    if (e.key === "ArrowRight") next = (idx + 1) % vis.length;
+    else if (e.key === "ArrowLeft") next = (idx - 1 + vis.length) % vis.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = vis.length - 1;
+    if (next !== -1) {
+      e.preventDefault();
+      vis.forEach((b, i) => { b.tabIndex = i === next ? 0 : -1; });
+      vis[next].focus();
+    }
+  });
+})();
+
+document.getElementById("btn-start-chrome").addEventListener("click", () => startDesktop("chrome"));
+document.getElementById("btn-start-android").addEventListener("click", () => startDesktop("android"));
+document.getElementById("btn-stop-browser").addEventListener("click", stopDesktop);
+document.getElementById("example-buttons").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-prompt]");
+  if (btn) ask(btn.dataset.prompt);
+});
+document.getElementById("composer-form").addEventListener("submit", (e) => {
+  e.preventDefault();
   ask(document.getElementById("input").value);
-  return false;
-}
+});
 
 loadHealth();
+syncDesktopStatus();
 </script>
 </body>
 </html>

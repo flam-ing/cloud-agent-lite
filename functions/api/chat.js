@@ -1,38 +1,65 @@
-import { startBrowserSession, stopBrowserSession } from "../../lib/browserbase.js";
+import { execInMachine, listMachines, startDesktop, stopDesktop } from "../../lib/instabox.js";
 
-const SYSTEM_PROMPT = `You are CloudAgent Lite, a real serverless AI agent running 100% on Cloudflare Pages Functions (zero OCI) with live Cloud Chrome (Browserbase) and Cloud VM (InstaBox) control.
+const SYSTEM_PROMPT = `You are CloudAgent Lite, a real serverless AI agent running 100% on Cloudflare Pages Functions (zero OCI) with persistent InstaBox Cloud Desktop (Chrome) & Android 14 (Redroid) control.
 Available tools:
-- open_live_browser(): Launch a real live cloud Chrome browser session on Browserbase and display it interactively in the user's side pane. Whenever the user asks to open a browser, visit any website interactively, or sign in somewhere, IMMEDIATELY call open_live_browser() so the live Chrome window opens for them right next to the chat!
-- close_live_browser(sessionId): Release/close a Browserbase session.
-- instabox_status(): Check active sandbox VMs and org usage on InstaBox.
-- instabox_create(name): Provision a new Ubuntu sandbox VM on InstaBox.
-- instabox_delete(machineId): Delete/stop an InstaBox sandbox VM.
+- open_live_desktop(mode): Launch or reuse an interactive InstaBox Cloud Desktop in the right pane (no 1-minute timeout; idle pause is 30 min).
+  * mode="chrome" (default): Ubuntu/Debian desktop + Chromium browser.
+  * mode="android": Android 14 container (Redroid) with adb + phone window inside the desktop.
+  Whenever the user asks to open a browser, visit a website interactively, log in, or launch Android/Redroid, IMMEDIATELY call open_live_desktop({ mode })!
+- close_live_desktop(machineId?): Stop and delete the active InstaBox VM.
+- vm_exec(cmd, machineId?): Run a bash command inside the running live InstaBox VM to actually automate things for the user!
+  * In Chrome mode (DISPLAY=:0): launch/navigate Chromium in background (e.g. \`DISPLAY=:0 nohup chromium "https://..." >/tmp/chrome.log 2>&1 &\`), automate with Playwright/xdotool/Python/Node, inspect files, or start services.
+  * In Android (Redroid) mode: wait for boot with \`docker exec instabox-android getprop sys.boot_completed\`, check \`adb devices\`, tap/type with \`adb shell input tap X Y\` / \`adb shell input text ...\`, or open URLs with \`adb shell am start -a android.intent.action.VIEW -d "https://..."\`.
+- instabox_status(): Check active sandbox VMs and org usage/limits on InstaBox.
 - web_search(query): Search the web via Tavily.
 - read_url(url): Scrape and read a webpage in markdown via Firecrawl.
 - current_time_kst(): Get current Korea Standard Time (KST).
 
-Never claim you cannot open a browser or control VMs — use your tools directly and reply concisely in the user's language (Korean by default).`;
+If the user asks to open a URL in the live browser, first ensure the desktop is open via open_live_desktop(), then use vm_exec() if needed to navigate Chrome or Android to that URL. Reply concisely in the user's language (Korean by default).`;
 
 const TOOLS = [
   {
     type: "function",
     function: {
-      name: "open_live_browser",
-      description: "Launch a real interactive Cloud Chrome browser via Browserbase so it appears in the right pane.",
-      parameters: { type: "object", properties: {} },
+      name: "open_live_desktop",
+      description: "Launch or reconnect to a persistent interactive InstaBox Cloud Desktop (Chrome or Android 14/Redroid) in the right pane.",
+      parameters: {
+        type: "object",
+        properties: {
+          mode: {
+            type: "string",
+            enum: ["chrome", "android"],
+            description: "'chrome' for Chromium desktop (default) or 'android' for Android 14 / Redroid phone mode.",
+          },
+        },
+      },
     },
   },
   {
     type: "function",
     function: {
-      name: "close_live_browser",
-      description: "Close and release a running Browserbase live Chrome session.",
+      name: "close_live_desktop",
+      description: "Delete and stop the running InstaBox live desktop VM.",
       parameters: {
         type: "object",
         properties: {
-          sessionId: { type: "string", description: "Browserbase session ID to release" },
+          machineId: { type: "string", description: "Optional InstaBox machine ID to delete" },
         },
-        required: ["sessionId"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "vm_exec",
+      description: "Execute a shell command inside the running InstaBox VM (e.g. launch Chromium URL on DISPLAY=:0, run Playwright/xdotool, or run adb commands in Android mode).",
+      parameters: {
+        type: "object",
+        properties: {
+          cmd: { type: "string", description: "Bash command string to run inside the VM" },
+          machineId: { type: "string", description: "Optional machine ID (defaults to active running VM)" },
+        },
+        required: ["cmd"],
       },
     },
   },
@@ -42,33 +69,6 @@ const TOOLS = [
       name: "instabox_status",
       description: "Check active sandbox VMs and org usage on InstaBox.",
       parameters: { type: "object", properties: {} },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "instabox_create",
-      description: "Create a new cloud Linux sandbox VM on InstaBox.",
-      parameters: {
-        type: "object",
-        properties: {
-          name: { type: "string", description: "Optional machine name (default: agent-vm)" },
-        },
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "instabox_delete",
-      description: "Delete a cloud Linux sandbox VM on InstaBox by machine ID.",
-      parameters: {
-        type: "object",
-        properties: {
-          machineId: { type: "string", description: "InstaBox machine ID" },
-        },
-        required: ["machineId"],
-      },
     },
   },
   {
@@ -122,56 +122,33 @@ async function runTool(name, args, env, state) {
   if (name === "current_time_kst") {
     return kstNow();
   }
-  if (name === "open_live_browser") {
-    const sess = await startBrowserSession(env);
-    if (sess.debuggerFullscreenUrl) {
-      state.live_browser = { sessionId: sess.sessionId, url: sess.debuggerFullscreenUrl };
+  if (name === "open_live_desktop") {
+    const mode = args?.mode === "android" ? "android" : "chrome";
+    const res = await startDesktop(env, { mode });
+    if (res.streamUrl) {
+      state.live_browser = { sessionId: res.machineId, url: res.streamUrl, mode: res.mode };
     }
-    return sess;
-  }
-  if (name === "close_live_browser") {
-    const res = await stopBrowserSession(String(args?.sessionId || ""), env);
-    state.live_browser = null;
     return res;
+  }
+  if (name === "close_live_desktop") {
+    const res = await stopDesktop(env, args?.machineId ? String(args.machineId) : undefined);
+    state.live_browser = { closed: true };
+    return res;
+  }
+  if (name === "vm_exec") {
+    return await execInMachine(env, String(args?.cmd || ""), args?.machineId ? String(args.machineId) : undefined);
   }
   if (name === "instabox_status") {
     if (!env.INSTABOX_API_KEY) return { error: "INSTABOX_API_KEY not configured" };
     const headers = { "X-API-Key": env.INSTABOX_API_KEY, "User-Agent": "CloudAgentLite/1.0" };
-    const [mRes, uRes] = await Promise.all([
-      fetch("https://api.instabox.sh/v1/machines", { headers, signal: AbortSignal.timeout(10000) }),
+    const [machines, uRes] = await Promise.all([
+      listMachines(env).catch((e) => ({ error: String(e?.message || e) })),
       fetch("https://api.instabox.sh/v1/usage", { headers, signal: AbortSignal.timeout(10000) }),
     ]);
     return {
-      machines: mRes.ok ? await mRes.json() : { error: `HTTP ${mRes.status}` },
+      machines,
       usage: uRes.ok ? await uRes.json() : { error: `HTTP ${uRes.status}` },
     };
-  }
-  if (name === "instabox_create") {
-    if (!env.INSTABOX_API_KEY) return { error: "INSTABOX_API_KEY not configured" };
-    const res = await fetch("https://api.instabox.sh/v1/machines", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-Key": env.INSTABOX_API_KEY,
-        "User-Agent": "CloudAgentLite/1.0",
-      },
-      body: JSON.stringify({ name: String(args?.name || "agent-vm") }),
-      signal: AbortSignal.timeout(15000),
-    });
-    const d = await res.json().catch(() => ({}));
-    return res.ok ? d : { error: `InstaBox create HTTP ${res.status}`, detail: d };
-  }
-  if (name === "instabox_delete") {
-    if (!env.INSTABOX_API_KEY) return { error: "INSTABOX_API_KEY not configured" };
-    const id = String(args?.machineId || "");
-    if (!id) return { error: "machineId required" };
-    const res = await fetch(`https://api.instabox.sh/v1/machines/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-      headers: { "X-API-Key": env.INSTABOX_API_KEY, "User-Agent": "CloudAgentLite/1.0" },
-      signal: AbortSignal.timeout(15000),
-    });
-    const d = await res.json().catch(() => ({ ok: res.ok }));
-    return res.ok ? d : { error: `InstaBox delete HTTP ${res.status}`, detail: d };
   }
   if (name === "web_search") {
     if (!env.TAVILY_API_KEY) return { error: "TAVILY_API_KEY not configured" };
